@@ -1,165 +1,111 @@
-# Forecasting Realized Volatility with Spillover Effects: GNNHAR and Graph-Enhanced HAR Models
+# 个股波动率预测：隐含波动率与关联股票的预测价值（GNNHAR-IV）
 
-## Overview
+**中山大学大学生创新创业训练计划项目（省级）结题代码、数据与佐证材料仓库**
 
-This project extends the foundational work of Zhang Chao (published in *International Journal of Forecasting*) by applying graph-enhanced Heterogeneous Autoregressive (HAR) models to the Dow 30 stock universe. The primary contribution is a systematic investigation of whether Graph Neural Network HAR (GNNHAR) models exhibit greater performance advantages over linear Graph HAR (GHAR) models as the network size increases.
-
-**Reference Repository:** [chaozhang-ox/GNNHAR](https://github.com/chaozhang-ox/GNNHAR) — the original implementation by Prof. Zhang Chao at HKUST Guangzhou (港科广)
-
-**Supervision/Lab:** Based on the methodology of Prof. Zhang Chao's work at HKUST Guangzhou
-
----
-
-## Research Motivation
-
-The original Zhang Chao (2023) framework demonstrated that GNNHAR outperforms GHAR on S&P 100 data (100 assets). This project tests the **Network Scale Hypothesis**: whether the relative advantage of GNNHAR over GHAR increases with network size, due to neural networks' enhanced capacity to capture complex, nonlinear multi-hop interactions in larger graphs.
-
-Two parallel experiments were conducted:
-1. **Dow 30 (30 stocks)** — empirical study on actual market data
-2. **Simulation (6 stocks)** — controlled environment testing scale effects
+- **立项名称**：基于多期权组合策略的资产波动率建模
+- **项目编号**：校级 `20251647` / 省级 `S202510558088`
+- **结题汇报主题**：个股波动率预测：隐含波动率与关联股票各有多少预测价值？
+- **项目组成员**：乐绎华、容嘉、吕孜蒙、肖童仁、李科（中山大学·数学学院）
+- **指导老师**：张俊玉（数学学院）、黄诒蓉（管理学院）
+- **最终结题报告**：[`reports/final/大创结题报告_最终版.pdf`](reports/final/%E5%A4%A7%E5%88%9B%E7%BB%93%E9%A2%98%E6%8A%A5%E5%91%8A_%E6%9C%80%E7%BB%88%E7%89%88.pdf)
 
 ---
 
-## Project Structure
+## 一、核心研究问题与最终报告结果核验
 
-```
+本项目在 Zhang 等（2025a, 2025b）的 `GHAR` / `GNNHAR` 股票关联图波动率预测框架上，引入个股 30 日期权隐含波动率（`IV30`），在道琼斯 30、标普 100、标普 500 三个美股池上系统检验两个核心问题：
+1. **加入本股隐含波动率（IV）后，次日波动率预测是否更准？**
+2. **加入其他股票的历史波动（线性图聚合 GHAR / 非线性图神经聚合 GNNHAR）后，预测是否更准？**
+
+下表将**最终结题报告（17 页）**中的每一项核心结果直接映射到本仓库的原始结果文件与运行脚本：
+
+| 最终报告页码 | 实验与核心结论 | 原始结果 CSV | 对应运行脚本 |
+|---|---|---|---|
+| 第 11–12 页 | **标普 100 主实验**（91 股 × 234 测试日，QLIKE 训练）：加入 IV 后 HAR / GHAR / GNNHAR-1L 的 QLIKE 损失分别下降 **4.83% / 4.39% / 4.62%**，MSE 分别下降 **2.48% / 2.15% / 2.24%**；加入 IV 后邻居项不再带来进一步降低 | [`outputs/paper_ready_20260617/universes/sp100/tables/loss_table.csv`](outputs/paper_ready_20260617/universes/sp100/tables/loss_table.csv)<br>[`dm_tests.csv`](outputs/paper_ready_20260617/universes/sp100/tables/dm_tests.csv)<br>[`mcs_summary.csv`](outputs/paper_ready_20260617/universes/sp100/diagnostics/mcs_summary.csv) | [`scripts/analysis/gnnhar_iv_zhang_scale_pipeline.py`](scripts/analysis/gnnhar_iv_zhang_scale_pipeline.py) |
+| 第 13 页 | **标普 500 市场状态分组**（223 测试日，前 10% 为高波动组）：`GHAR_M + IV` 相对 `HAR_M` 的 QLIKE 降幅在高波动日（23 天）达 **5.7%**，平静日（200 天）为 **2.4%** | [`outputs/paper_ready_20260617/universes/sp500/diagnostics/regime_loss_table.csv`](outputs/paper_ready_20260617/universes/sp500/diagnostics/regime_loss_table.csv) | [`scripts/analysis/build_zhang_style_statistics.py`](scripts/analysis/build_zhang_style_statistics.py)<br>[`autodl/run_sp500_parallel_full.sh`](autodl/run_sp500_parallel_full.sh) |
+| 第 14 页 | **道指 30 置换 IV 检验**（固定切分 186 测试日）：打乱 IV 日期顺序后，HAR 的 QLIKE 由 `0.0007928` 回升至 `0.0008207`（接近无 IV 的 `0.0008220`），GHAR 回升至 `0.0008136`（差于无 IV 的 `0.0008111`） | [`outputs/paper_ready_20260617/dow30_ablation_fixed_split/iv_decomposition.csv`](outputs/paper_ready_20260617/dow30_ablation_fixed_split/iv_decomposition.csv) | [`scripts/analysis/gnnhar_iv_pipeline.py`](scripts/analysis/gnnhar_iv_pipeline.py) |
+| 第 15 页 | **道指 30 随机图对照**（186 测试日）：GLASSO 估计图换成同等密度随机图后，`GHAR+IV` QLIKE 几乎不变（`0.0007849 → 0.0007843`，`-0.08%`），而 `GNNHAR-3L+IV` 明显恶化（`0.0007964 → 0.0009459`，`+18.77%`） | [`outputs/paper_ready_20260617/dow30_ablation_fixed_split/model_losses.csv`](outputs/paper_ready_20260617/dow30_ablation_fixed_split/model_losses.csv) | [`scripts/analysis/gnnhar_iv_pipeline.py`](scripts/analysis/gnnhar_iv_pipeline.py) |
+
+---
+
+## 二、仓库目录结构
+
+```text
 GNNHAR/
-├── src/gnnhar/
-│   ├── linear.py            # Linear HAR/GHAR models with sklearn LinearRegression
-│   ├── models.py            # PyTorch HAR/GHAR/GNNHAR1L/2L/3L models
-│   └── mcs.py               # Model Confidence Set test (Hansen, Lunde & Nason)
-├── scripts/
-│   ├── compute_vol.py       # Compute daily variance from 5-minute return data
-│   ├── data_subsample.py    # Subsample minutely LOBSTER data to 5-minute frequency
-│   ├── summarize_results.py # Summarize MSE, QLIKE, and MCS test results
-│   ├── summarize_regimes.py # Summarize results by market regimes
-│   ├── plot_error_boxplots.py
-│   └── simulation/          # Synthetic data generation and simulation runs
-├── experiments/dow30/
-│   ├── demo.py              # Main experiment script for Dow 30 analysis
-│   ├── data/                # Dow 30 RV, IV, returns, and ticker-list data
-│   ├── notebooks/           # Dow 30 exploratory notebooks
-│   ├── results/             # Dow 30 result notes
-│   └── assets/              # Experiment images and diagrams
-├── data/mock/               # Six-stock simulation data and generated figures
 ├── reports/
-│   ├── dow30/               # Latest Dow 30 report (Jan 2026)
-│   └── simulation/          # Earlier simulation report
-├── notebooks/               # General exploratory notebooks
-└── GHAR.py / GNNHAR.py      # Backward-compatible wrappers for old commands
+│   ├── final/
+│   │   └── 大创结题报告_最终版.pdf              # 最终结题答辩报告（17 页 Final Report）
+│   ├── history/                                 # 历史阶段性汇报与中期检查表（详见 history/README.md）
+│   ├── gnnhar_results_20260615/                 # 标普 100 / 标普 500 结果报告与表格
+│   ├── zhang_style_statistics_20260618/         # 统计报告与多市场实证论文稿（paper_draft/main.pdf）
+│   ├── gnnhar_iv/                               # 道指 30 随机图与置换 IV 论文稿
+│   ├── dow30/                                   # 2026.01 道指 30 初步实证报告
+│   └── simulation/                              # 6 股模拟网络与图结构验证报告
+├── data/
+│   ├── DATASET_SUMMARY.csv                      # 各市场数据集覆盖范围、股票数与缺失率总表
+│   ├── scale_experiment/                        # S&P 100 / S&P 500 建模面板（daily_returns, IV30, HV30）
+│   └── processed/                               # 成分股列表与 AlphaQuery/VolVue 预处理数据
+├── experiments/dow30/data/                      # Dow 30 建模面板（30 股，2021-06 至 2026-06）
+├── outputs/
+│   └── paper_ready_20260617/                    # 最终审定版输出（预测数组、损失表、DM/MCS 统计检验）
+│       ├── universes/dow30/aligned_full_model_20260619/
+│       ├── universes/sp100/
+│       ├── universes/sp500/
+│       └── dow30_ablation_fixed_split/          # 道指 30 置换 IV 与随机图对照核心 CSV
+├── src/gnnhar/                                  # 核心模型库：linear.py (HAR/GHAR), models.py (GNNHAR1L-5L), mcs.py
+├── scripts/
+│   ├── analysis/                                # 滚动实验、消融实验、统计汇总与制表脚本
+│   ├── data/                                    # VolVue / AlphaQuery / Yahoo Finance 数据构建脚本
+│   └── paper_ready/recompute_diagnostics.py     # 基于保存的预测数组独立重算 MSE/QLIKE 与 MCS
+├── notebooks/
+│   ├── paper_ready_reproduction_colab.ipynb     # Google Colab 端到端复现主 Notebook
+│   ├── GNNHAR_Colab_Full_Run.ipynb              # 规模实验 GPU 批量运行 Notebook
+│   └── gnnhar_iv_colab_full_run.ipynb           # 道指 30 置换 IV 与随机图消融 Notebook
+└── autodl/                                      # AutoDL A100 并行训练脚本（S&P 500 全模型）
 ```
 
 ---
 
-## Key Models
+## 三、快速复现与核验
 
-| Model | Description |
-|-------|-------------|
-| **HAR** | Heterogeneous Autoregressive baseline — captures daily/weekly/monthly volatility components |
-| **GHAR** | Graph HAR — adds single graph convolution layer to capture cross-asset spillovers |
-| **GNNHAR1L/2L/3L** | Multi-layer Graph Neural Network extensions (1, 2, or 3 GCN layers) with MLP readout |
+### 1. 独立重算统计检验与 MCS（无需重新训练，数秒完成）
+基于仓库中已保存的真实值与各模型样本外预测数组，可直接独立校验 MSE、QLIKE 及 Model Confidence Set（10,000 次 bootstrap）：
 
-**Adjacency Matrix:** Constructed via **Graphical Lasso (GLASSO)** on returns — captures sparse conditional dependence structure. Random adjacency matrices are used as robustness controls.
-
----
-
-## Methodology Highlights
-
-### HAR Features
-- **Daily:** \(v_{t-1}\)
-- **Weekly:** \(\frac{1}{4}\sum_{k=2}^{5}v_{t-k}\)
-- **Monthly:** \(\frac{1}{17}\sum_{k=6}^{22}v_{t-k}\)
-
-### Graph Construction (GLASSO)
-\[
-\hat{\Theta} = \arg\min_{\Theta \succ 0} \left\{ \text{tr}(S\Theta) - \log\det(\Theta) + \lambda \|\Theta\|_1 \right\}
-\]
-
-Adjacency \(A_{ij} = 1\) if \(\hat{\Theta}_{ij} \neq 0\), normalized as \(W = D^{-1/2} A D^{-1/2}\).
-
-### Loss Functions
-- **MSE:** Standard mean squared error
-- **QLIKE:** Quasi-likelihood loss robust to outliers: \(\mathcal{L}_{\text{QLIKE}} = \frac{1}{NT}\sum\left(\frac{v}{\hat{v}} - \log\frac{v}{\hat{v}} - 1\right)\)
-
-### Pseudo-IV Validation Framework
-A key methodological contribution: synthetic "pseudo-IV" (random Gaussian with same mean/variance as true IV) distinguishes **genuine information content** from **parameter expansion effects**.
-
----
-
-## Empirical Results (Dow 30, 2021–2026)
-
-### Best Model Performance
-
-| Rank | Model | Loss | Test MSE | Test QLIKE |
-|------|-------|------|----------|------------|
-| 1 | **GHAR+IV (GLASSO)** | MSE/QLIKE | **1.0045** | 0.000817 |
-| 2 | GNNHAR+IV-3L (GLASSO) | MSE | 1.0071 | 0.000822 |
-| 3 | GNNHAR+IV-2L (GLASSO) | MSE | 1.0421 | 0.000828 |
-| 4 | HAR+IV | MSE | 1.0504 | 0.000839 |
-| 5 | GHAR (GLASSO) | MSE | 1.0649 | 0.000849 |
-| 6 | HAR | MSE | 1.1189 | 0.000868 |
-
-### Key Findings
-
-1. **Graph Structure Benefits:** GHAR (GLASSO) reduces MSE by 4.8% vs HAR; GHAR+IV reduces by 10.2% vs HAR+IV.
-
-2. **Implied Volatility Information Content (Pseudo-IV Validation):**
-   - **Linear models:** 82.4% of IV improvement is genuine information, 17.6% from parameter expansion
-   - **Neural networks:** 65.6% genuine information, 34.4% parameter effects — but 63% more absolute information extracted
-
-3. **QLIKE Training Instability:** Severe loss explosion ($10^9$) in deeper GNN architectures; MSE is more stable across all models.
-
-4. **Network Scale Hypothesis (Preliminary):** Results suggest GHAR outperforms GNNHAR on Dow 30 (30 stocks), consistent with the hypothesis that GNN advantages emerge primarily in larger networks (like S&P 100). Further validation with 6-stock simulation is ongoing.
-
----
-
-## Usage
-
-### Data Preparation
-1. Download LOBSTER data (minutely or higher frequency) for your stock universe
-2. Run `python scripts/data_subsample.py` to subsample to 5-minute intervals
-3. Run `python scripts/compute_vol.py` to compute daily variance
-
-### Model Training
 ```bash
-# Linear baseline (HAR)
-python -m src.gnnhar.linear --universe DJIA --horizon 1 --window 22
+pip install -r requirements-scale.txt
 
-# Graph-enhanced model (GHAR)
-python -m src.gnnhar.linear --universe DJIA --horizon 1 --window 22 --adj_name glasso
-
-# Neural network models (GNNHAR 1/2/3 layers)
-python -m src.gnnhar.models --model_name GNNHAR2L --universe DJIA --adj_name glasso --loss MSE
+python scripts/paper_ready/recompute_diagnostics.py \
+  --run-dir outputs/paper_ready_20260617/universes/sp100 \
+  --bootstrap 10000 --block-size 2 --algorithm SQ --seed 0
 ```
+（将 `--run-dir` 替换为 `outputs/paper_ready_20260617/universes/dow30/aligned_full_model_20260619` 或 `outputs/paper_ready_20260617/universes/sp500` 即可核验对应市场。）
 
-The root-level `GHAR.py`, `GNNHAR.py`, `Summary_Results.py`, `Summary_Regime.py`, and `BoxPlot_Error.py` files remain as compatibility wrappers for older commands.
-
-### Result Analysis
-```bash
-python scripts/summarize_results.py       # MSE, QLIKE, MCS tests
-python scripts/summarize_regimes.py       # Results by market regime
-python scripts/plot_error_boxplots.py     # Visualization
-```
+### 2. 端到端重新训练（Colab / 本地）
+- **Colab 一键复现**：打开 [`notebooks/paper_ready_reproduction_colab.ipynb`](notebooks/paper_ready_reproduction_colab.ipynb)，按顺序运行环境检查、smoke test 与全模型滚动预测单元。
+- **道指 30 置换 IV 与随机图实验**：运行 [`scripts/analysis/gnnhar_iv_pipeline.py`](scripts/analysis/gnnhar_iv_pipeline.py)。
 
 ---
 
-## Computing Environment
+## 四、项目完整演进与关联公开仓库
 
-- **Hardware:** Nvidia A100 GPU (40GB), AMD EPYC 7713 64-Core @ 1.80GHz, 128 cores, 1TB RAM, Ubuntu 20.04.4 LTS
-- **Python:** 3.8.18
-- **PyTorch:** 2.0.1+cu117
-- **Key packages:** numpy 1.22.3, pandas 2.0.3, scikit-learn 1.3.0, matplotlib 3.7.2
+项目历经“指数传统模型 → 深度学习 → 个股关联图与期权 IV”三个阶段，所有相关历史阶段代码均已公开：
+
+| 研究阶段 | 对应仓库 | 简要说明 |
+|---|---|---|
+| **结题主阶段（2026.01–2026.06）** | **本仓库 (`main` 分支)** | 个股 HAR / GHAR / GNNHAR + IV 跨市场实证、随机图与置换 IV 检验 |
+| 早期：中期前/中期 GARCH-Itô-IV 代码 | [easygl1der/garch-ito-iv-1](https://github.com/easygl1der/garch-ito-iv-1) | 2025.04–2025.06 S&P 500 高频/日频/VIX 数据与 GARCH-Itô-IV 实现 |
+| 早期：GARCH-Itô-IV 文献与汇报 | [easygl1der/garch-ito-iv](https://github.com/easygl1der/garch-ito-iv) | 中期汇报 Beamer 源码与文献复现整理 |
+| 中后期：LSTM-GARCH 比较研究 | [easygl1der/lstm-garch-for-SPX-NDX](https://github.com/easygl1der/lstm-garch-for-SPX-NDX) | 2025.11 SPX / NDX 指数 LSTM-GARCH 实验代码、数据与结果 |
+| 参考基线 Fork | [easygl1der/Graph-based-HAR](https://github.com/easygl1der/Graph-based-HAR) | Zhang 等（2025a）GHAR 原仓库 Fork |
+
+历史阶段性汇报 PDF 总目录见 [`reports/history/README.md`](reports/history/README.md)。
 
 ---
 
-## References
+## 参考文献
 
-- Zhang Chao et al. (2024). "Forecasting Realized Volatility with Spillover Effects: Perspectives from Graph Neural Networks." *International Journal of Forecasting*.
-- Corsi, F. (2009). "A Simple Approximate Long-Memory Model of Realized Volatility." *Journal of Financial Econometrics*.
-- Hansen, P.R., Lunde, A., & Nason, J.M. (2011). "The Model Confidence Set." *Econometrica*.
-
----
-
-## Acknowledgments
-
-This work is built upon the foundational methodology of **Prof. Zhang Chao** (港科广/HKUST Guangzhou). The pseudo-IV validation framework and scale-effect analysis extend the original GNNHAR framework to investigate network-size-dependent performance characteristics.
+- Corsi, F. (2009). A Simple Approximate Long-Memory Model of Realized Volatility. *Journal of Financial Econometrics*, 7(2), 174–196.
+- Zhang, C., Pu, X., Cucuringu, M., & Dong, X. (2025a). Graph-Based Methods for Forecasting Realized Covariances. *Journal of Financial Econometrics*, 23(2), nbae026.
+- Zhang, C., Pu, X., Cucuringu, M., & Dong, X. (2025b). Forecasting realized volatility with spillover effects: Perspectives from graph neural networks. *International Journal of Forecasting*, 41(1), 377–397.
+- Patton, A. J. (2011). Volatility forecast comparison using imperfect volatility proxies. *Journal of Econometrics*, 160(1), 246–256.
+- Hansen, P. R., Lunde, A., & Nason, J. M. (2011). The Model Confidence Set. *Econometrica*, 79(2), 453–497.

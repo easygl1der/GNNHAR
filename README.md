@@ -8,6 +8,8 @@
 - **项目组成员**：乐绎华、容嘉、吕孜蒙、肖童仁、李科（中山大学·数学学院）
 - **指导老师**：张俊玉（数学学院）、黄诒蓉（管理学院）
 - **最终结题报告**：[`reports/final/大创结题报告_最终版.pdf`](reports/final/%E5%A4%A7%E5%88%9B%E7%BB%93%E9%A2%98%E6%8A%A5%E5%91%8A_%E6%9C%80%E7%BB%88%E7%89%88.pdf)
+- **一键公开 Colab 复现（免网盘、免 Token，点击即跑）**：[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/easygl1der/GNNHAR/blob/main/notebooks/GNNHAR_IV_Public_Reproduce_Colab.ipynb)
+  - 直达链接：https://colab.research.google.com/github/easygl1der/GNNHAR/blob/main/notebooks/GNNHAR_IV_Public_Reproduce_Colab.ipynb
 
 ---
 
@@ -58,9 +60,10 @@ GNNHAR/
 │   ├── data/                                    # VolVue / AlphaQuery / Yahoo Finance 数据构建脚本
 │   └── paper_ready/recompute_diagnostics.py     # 基于保存的预测数组独立重算 MSE/QLIKE 与 MCS
 ├── notebooks/
-│   ├── paper_ready_reproduction_colab.ipynb     # Google Colab 端到端复现主 Notebook
-│   ├── GNNHAR_Colab_Full_Run.ipynb              # 规模实验 GPU 批量运行 Notebook
-│   └── gnnhar_iv_colab_full_run.ipynb           # 道指 30 置换 IV 与随机图消融 Notebook
+│   ├── GNNHAR_IV_Public_Reproduce_Colab.ipynb   # 【推荐】零配置公开一键复现 Colab Notebook（免 Drive / 免 Token）
+│   ├── paper_ready_reproduction_colab.ipynb     # 历史：原 Drive 联动全量复现 Notebook
+│   ├── GNNHAR_Colab_Full_Run.ipynb              # 历史：规模实验 GPU 批量运行 Notebook
+│   └── gnnhar_iv_colab_full_run.ipynb           # 历史：道指 30 置换 IV 与随机图消融 Notebook
 └── autodl/                                      # AutoDL A100 并行训练脚本（S&P 500 全模型）
 ```
 
@@ -80,9 +83,15 @@ python scripts/paper_ready/recompute_diagnostics.py \
 ```
 （将 `--run-dir` 替换为 `outputs/paper_ready_20260617/universes/dow30/aligned_full_model_20260619` 或 `outputs/paper_ready_20260617/universes/sp500` 即可核验对应市场。）
 
-### 2. 端到端重新训练（Colab / 本地）
-- **Colab 一键复现**：打开 [`notebooks/paper_ready_reproduction_colab.ipynb`](notebooks/paper_ready_reproduction_colab.ipynb)，按顺序运行环境检查、smoke test 与全模型滚动预测单元。
-- **道指 30 置换 IV 与随机图实验**：运行 [`scripts/analysis/gnnhar_iv_pipeline.py`](scripts/analysis/gnnhar_iv_pipeline.py)。
+### 2. 一键 Colab 公开复现（推荐）
+直接点击 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/easygl1der/GNNHAR/blob/main/notebooks/GNNHAR_IV_Public_Reproduce_Colab.ipynb) 打开 [`notebooks/GNNHAR_IV_Public_Reproduce_Colab.ipynb`](notebooks/GNNHAR_IV_Public_Reproduce_Colab.ipynb) 并点击 **Runtime → Run all**（无需挂载私有 Google Drive 或配置 Token）：
+1. 自动克隆本公开仓库 `main` 分支并校验 3 个市场原始输入面板；
+2. 自动打印并核验最终报告第 11–15 页全部核心表；
+3. 从 `.npy` 预测数组独立重算标普 100 的 MSE / QLIKE / MCS 并自动断言一致；
+4. 从原始 CSV 端到端重训道指 30 置换 IV 流水线（精确复现第 14 页）及标普 100 滚动 GLASSO + GNNHAR 流水线；
+5. 最后一单元提供 `RUN_FULL_GPU = True` 开关，可在 Colab GPU 上全量重跑 234 测试日实验。
+
+> 注：`notebooks/` 下其余旧版 Notebook（`GNNHAR_Colab_Full_Run.ipynb`、`paper_ready_reproduction_colab.ipynb`、`gnnhar_iv_colab_full_run.ipynb`）为课题组研究期间的原始 Colab 训练记录（含私人 Google Drive / Token 归档逻辑），留作过程佐证；外部审阅与复现请直接使用上方的公开版 Notebook。
 
 ---
 
